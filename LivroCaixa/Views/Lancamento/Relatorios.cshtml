@@ -1,0 +1,131 @@
+﻿@model LivroCaixa.Dto.DashboardDTO
+
+@{
+    ViewData["Title"] = "Relatórios Financeiros";
+}
+
+<div class="container-fluid mt-4">
+    <div class="d-sm-flex align-items-center justify-content-between mb-4">
+        <h1 class="h3 mb-0 text-gray-800"><i class="fas fa-file-invoice-dollar mr-2"></i>Relatórios</h1>
+        <div>
+            <button onclick="window.print()" class="btn btn-sm btn-secondary shadow-sm">
+                <i class="fas fa-print fa-sm"></i> Imprimir PDF
+            </button>
+            <button onclick="exportarExcel()" class="btn btn-sm btn-success shadow-sm">
+                <i class="fas fa-file-excel fa-sm"></i> Exportar Excel
+            </button>
+        </div>
+    </div>
+
+    <!-- Filtro -->
+    <div class="card shadow mb-4 no-print">
+        <div class="card-body">
+            <form method="get" class="row g-3 align-items-end">
+                <div class="col-md-4">
+                    <label class="form-label font-weight-bold">Período (Mês/Ano)</label>
+                    <div class="input-group">
+                        <select name="mes" class="form-select">
+                            @for (int i = 1; i <= 12; i++) {
+                                <option value="@i" selected="@(DateTime.Now.Month == i)">@System.Globalization.DateTimeFormatInfo.CurrentInfo.GetMonthName(i)</option>
+                            }
+                        </select>
+                        <input type="number" name="ano" class="form-control" value="@DateTime.Now.Year" />
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <button type="submit" class="btn btn-primary w-100">Gerar Relatório</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Conteúdo do Relatório (O que será impresso) -->
+    <div id="relatorioConteudo" class="card shadow mb-4">
+        <div class="card-header py-3 bg-white text-center">
+            <h4 class="m-0 font-weight-bold text-dark">RELATÓRIO MENSAL DE RECEITAS BRUTAS</h4>
+            <p class="mb-0">MEI: Gisanet | Período: @Context.Request.Query["mes"]/@Context.Request.Query["ano"]</p>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-bordered text-dark" id="tabelaRelatorio">
+                    <thead class="bg-light">
+                        <tr>
+                            <th>Descrição da Receita</th>
+                            <th class="text-right">Valor Total (R$)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>I - Receita bruta mensal - Revenda de mercadorias (Comércio)</td>
+                            <td class="text-right">@Model.TotalEntradas.ToString("C")</td>
+                        </tr>
+                        <tr>
+                            <td>II - Receita bruta mensal - Venda de produtos industrializados (Indústria)</td>
+                            <td class="text-right">R$ 0,00</td>
+                        </tr>
+                        <tr>
+                            <td>III - Receita bruta mensal - Prestação de serviços</td>
+                            <td class="text-right">R$ 0,00</td>
+                        </tr>
+                        <tr class="font-weight-bold" style="background-color: #f8f9fa;">
+                            <td>TOTAL GERAL DAS RECEITAS NO MÊS</td>
+                            <td class="text-right">@Model.TotalEntradas.ToString("C")</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <h5 class="mt-4 font-weight-bold text-primary">Detalhamento de Saídas (Despesas)</h5>
+            <table class="table table-sm table-striped">
+                <thead>
+                    <tr>
+                        <th>Categoria</th>
+                        <th class="text-right">Valor</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model.ResumoCategorias) {
+                        <tr>
+                            <td>@item.Nome</td>
+                            <td class="text-right text-danger">- @item.Valor.ToString("C")</td>
+                        </tr>
+                    }
+                </tbody>
+                <tfoot>
+                    <tr class="font-weight-bold">
+                        <td>SALDO LÍQUIDO DO PERÍODO</td>
+                        <td class="text-right @(Model.SaldoFinal >= 0 ? "text-success" : "text-danger")">
+                            @Model.SaldoFinal.ToString("C")
+                        </td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+    </div>
+</div>
+
+<style>
+    @@media print {
+        .no-print, .main-footer, .navbar, .btn { display: none !important; }
+        .card { border: none !important; shadow: none !important; }
+        body { background-color: white !important; }
+    }
+</style>
+
+ @section Scripts {
+    <script>
+        function exportarExcel() {
+            let table = document.getElementById("tabelaRelatorio");
+            let rows = Array.from(table.rows);
+            let csvContent = "data:text/csv;charset=utf-8," 
+                + rows.map(r => Array.from(r.cells).map(c => c.innerText).join(";")).join("\n");
+
+            let encodedUri = encodeURI(csvContent);
+            let link = document.createElement("a");
+            link.setAttribute("href", encodedUri);
+            link.setAttribute("download", `Relatorio_Gisanet_${"@Context.Request.Query["mes"]"}_${"@Context.Request.Query["ano"]"}.csv`);
+            document.body.appendChild(link);
+            link.click();
+        }
+    </script>
+}

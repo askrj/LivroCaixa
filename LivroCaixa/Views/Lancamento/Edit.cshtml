@@ -1,0 +1,119 @@
+﻿@model LivroCaixa.Models.Lancamento
+
+<form asp-action="Edit" method="post" enctype="multipart/form-data">
+    <input type="file" name="novosAnexos" multiple />
+
+    <div class="row">
+        @* Campo Descrição *@
+        <div class="col-md-6 form-group">
+            <label asp-for="Descricao" class="control-label"></label>
+            <input asp-for="Descricao" class="form-control" />
+        </div>
+
+        @* Campo Valor *@
+        <div class="col-md-3 form-group">
+            <label asp-for="Valor" class="control-label"></label>
+            <input asp-for="Valor" class="form-control" type="number" step="0.01" />
+        </div>
+
+        @* Campo Data *@
+        <div class="col-md-3 form-group">
+            <label asp-for="Data" class="control-label"></label>
+            <input asp-for="Data" class="form-control" type="date" />
+        </div>
+    </div>
+
+    <div class="row">
+        @* Categoria *@
+        <div class="col-md-6 form-group">
+            <label asp-for="CategoriaId" class="control-label">Categoria</label>
+            <select asp-for="CategoriaId" class="form-control" asp-items="ViewBag.CategoriaId"></select>
+        </div>
+        <div class="col-md-3 form-group">
+    <label asp-for="Tipo" class="control-label"></label>
+    <select asp-for="Tipo" class="form-control" 
+            asp-items="Html.GetEnumSelectList<LivroCaixa.Models.TipoLancamento>()">
+    </select>
+</div>
+
+        @* Novos Anexos *@
+        <div class="col-md-6 form-group">
+            <label class="control-label">Adicionar Novos Anexos</label>
+            <input type="file" name="novosAnexos" multiple class="form-control-file" />
+        </div>
+    </div>
+
+    @* Listagem de Anexos Atuais (Opcional: para excluir anexo individual) *@
+    <div class="form-group mt-3">
+    <label class="font-weight-bold"><i class="fas fa-paperclip mr-1"></i> Anexos Atuais</label>
+    <div id="lista-anexos" class="list-group">
+        @if (Model.Anexos != null && Model.Anexos.Any())
+        {
+            @foreach (var anexo in Model.Anexos)
+            {
+                <div class="list-group-item d-flex justify-content-between align-items-center py-2" id="anexo-@anexo.Id" style="background-color: #f8f9fa;">
+                    <div class="text-truncate" style="max-width: 80%;">
+                        <i class="far fa-file-alt text-primary mr-2"></i>
+                        <span class="text-dark">@anexo.NomeArquivo</span>
+                    </div>
+                    
+                    @* Botão de Exclusão com Estilo Forçado *@
+                    <button type="button" 
+                            class="btn btn-sm btn-danger ml-2" 
+                            onclick="removerAnexo(@anexo.Id)" 
+                            style="min-width: 30px; z-index: 10;">
+                        <i class="fas fa-trash-alt"></i>
+                    </button>
+                </div>
+            }
+        }
+        else
+        {
+            <div class="alert alert-light border text-muted small">
+                <i class="fas fa-info-circle mr-1"></i> Nenhum anexo encontrado para este lançamento.
+            </div>
+        }
+    </div>
+</div>
+
+    <div class="form-group mt-4">
+        <button type="submit" class="btn btn-primary">Salvar Alterações</button>
+        <a asp-action="Index" class="btn btn-secondary">Voltar</a>
+    </div>
+</form>
+
+@section Scripts {
+            <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+
+    <script>
+
+        function removerAnexo(id) {
+            if (confirm("Deseja realmente excluir este anexo?")) {
+                $.ajax({
+                    url: '@Url.Action("ExcluirAnexo", "Lancamento")',
+                    type: 'POST',
+                    // Garanta que o nome do parâmetro 'id' combine com o da sua Controller
+                    data: { id: id }, 
+                    success: function (response) {
+                        if (response.success) {
+                            // Remove o elemento HTML correspondente
+                            $("#anexo-" + id).fadeOut(300, function() { 
+                                $(this).remove(); 
+                                
+                                // Verifica se a lista ficou vazia para mostrar mensagem amigável
+                                if ($("#lista-anexos").children().length === 0) {
+                                    $("#lista-anexos").append('<div class="text-muted small p-2">Nenhum anexo encontrado.</div>');
+                                }
+                            });
+                        } else {
+                            alert("Erro ao excluir: " + (response.message || "Erro desconhecido"));
+                        }
+                    },
+                    error: function () {
+                        alert("Erro de comunicação com o servidor. Verifique sua conexão.");
+                    }
+                });
+            }
+        }
+    </script>
+}

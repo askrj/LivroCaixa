@@ -1,0 +1,45 @@
+﻿@model LivroCaixa.Models.CategoriaMEI
+
+@{
+    ViewData["Title"] = "Nova Categoria";
+}
+
+<div class="container mt-4">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <div class="card shadow">
+                <div class="card-header bg-success text-white">
+                    <h4 class="mb-0">Cadastrar Nova Categoria</h4>
+                </div>
+                <div class="card-body">
+                    <form asp-action="Create">
+                        <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+                        <div class="mb-3">
+                            <label asp-for="Nome" class="form-label">Nome da Categoria</label>
+                            <input asp-for="Nome" class="form-control" placeholder="Ex: Equipamentos, Limpeza, Convênios" />
+                            <span asp-validation-for="Nome" class="text-danger"></span>
+                        </div>
+
+                        <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                            <a asp-action="Index" class="btn btn-outline-secondary me-md-2">Cancelar</a>
+                            <button type="submit" class="btn btn-success px-5">Salvar</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <div class="mt-3 text-center">
+                <small class="text-muted">
+                    Esta categoria estará disponível imediatamente para novos lançamentos no seu livro caixa.
+                </small>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+}

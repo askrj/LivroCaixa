@@ -1,0 +1,88 @@
+html {
+  font-size: 14px;
+}
+
+@media (min-width: 768px) {
+  html {
+    font-size: 16px;
+  }
+}
+
+.btn:focus, .btn:active:focus, .btn-link.nav-link:focus, .form-control:focus, .form-check-input:focus {
+  box-shadow: 0 0 0 0.1rem white, 0 0 0 0.25rem #258cfb;
+}
+
+html {
+  position: relative;
+  min-height: 100%;
+}
+
+body {
+  margin-bottom: 60px;
+}
+
+.form-floating > .form-control-plaintext::placeholder, .form-floating > .form-control::placeholder {
+  color: var(--bs-secondary-color);
+  text-align: end;
+}
+
+.form-floating > .form-control-plaintext:focus::placeholder, .form-floating > .form-control:focus::placeholder {
+  text-align: start;
+}
+
+<style >
+/* 1. Impede que a tabela corte o dropdown */
+.table-responsive {
+    overflow: visible !important;
+}
+
+/* 2. Estilo do menu para flutuar corretamente */
+.dropdown-menu {
+    position: absolute;
+    z-index: 1050; /* Garante que fique em cima de tudo */
+    min-width: 250px;
+    background-color: #fff;
+    border: none;
+    border-radius: 8px;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+}
+
+/* 3. Ajuste para o nome do arquivo não empurrar a tela */
+.file-name-text {
+    max-width: 150px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    display: inline-block;
+    vertical-align: middle;
+}
+
+/* 4. Efeito de hover nos itens */
+.dropdown-item:hover {
+    background-color: #f8f9fa;
+    border-radius: 4px;
+}
+
+
+/* Força o container a não cortar conteúdo que sai dele */
+.table-responsive, .card, .card-body {
+    overflow: visible !important;
+}
+
+/* Estiliza o dropdown para parecer flutuante e por cima de tudo */
+.dropdown-menu {
+    position: absolute !important;
+    z-index: 9999 !important;
+    min-width: 250px !important;
+    box-shadow: 0 8px 16px rgba(0,0,0,0.2) !important;
+    border: 1px solid #ced4da !important;
+}
+
+/* Ajuste para que o dropdown abra para a esquerda se estiver no fim da tela */
+.dropdown-menu-right {
+    right: 0;
+    left: auto;
+}
+
+
+

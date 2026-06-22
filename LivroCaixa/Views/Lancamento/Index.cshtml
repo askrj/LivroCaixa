@@ -1,0 +1,246 @@
+﻿@model IEnumerable<LivroCaixa.Models.Lancamento>
+
+@{
+    ViewData["Title"] = "Fluxo de Caixa | Gisanet";
+}
+
+<!-- FontAwesome movido para fora do bloco de scripts para carregamento prioritário -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+
+<style>
+    .action-btn {
+        display: inline-flex !important;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.2s ease;
+        border-width: 1.5px;
+        background-color: white;
+        width: 32px;
+        height: 32px;
+        border-radius: 50% !important;
+        padding: 0 !important;
+    }
+    .action-btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 8px rgba(0,0,0,0.1) !important;
+        background-color: #f8f9fa;
+    }
+    .btn-outline-primary { color: #4e73df; border-color: #4e73df; }
+    .btn-outline-info { color: #36b9cc; border-color: #36b9cc; }
+    .btn-outline-danger { color: #e74a3b; border-color: #e74a3b; }
+</style>
+
+@{
+    // Cálculos MEI
+    decimal receitaBrutaAnual = Model.Where(l => l.Tipo == LivroCaixa.Models.TipoLancamento.Entrada).Sum(l => l.Valor);
+    decimal despesasComprovadas = Model.Where(l => l.Tipo == LivroCaixa.Models.TipoLancamento.Saida).Sum(l => l.Valor);
+    decimal parcelaIsenta = receitaBrutaAnual * 0.32m;
+    decimal lucroTributavel = receitaBrutaAnual - despesasComprovadas - parcelaIsenta;
+    if (lucroTributavel < 0) lucroTributavel = 0;
+
+    // Início da simulação (Valores padrão)
+    decimal rendimentoBrutoCLT = 0.00m; 
+    decimal irpfRetidoNaFonte = 0.00m; 
+    decimal baseCalculoTotal = lucroTributavel + rendimentoBrutoCLT;
+
+    decimal impostoEstimado = 0;
+    if (baseCalculoTotal > 30639.90m) {
+        impostoEstimado = (baseCalculoTotal * 0.275m) - 10432.32m; 
+    }
+    decimal saldoFinalIR = impostoEstimado - irpfRetidoNaFonte;
+}
+
+<!-- Seção de Cards de Imposto (Com IDs adicionados para o JS funcionar) -->
+<div class="row mb-4">
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card border-left-primary shadow h-100 py-2">
+            <div class="card-body text-center">
+                <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">Receita Bruta MEI</div>
+                <div class="h5 mb-0 font-weight-bold text-gray-800">@receitaBrutaAnual.ToString("C")</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card border-left-success shadow h-100 py-2">
+            <div class="card-body text-center">
+                <div class="text-xs font-weight-bold text-success text-uppercase mb-1">Parcela Isenta (32%)</div>
+                <div class="h5 mb-0 font-weight-bold text-gray-800">@parcelaIsenta.ToString("C")</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card border-left-info shadow h-100 py-2">
+            <div class="card-body text-center">
+                <div class="text-xs font-weight-bold text-info text-uppercase mb-1">Base de Cálculo Total</div>
+                <div class="h5 mb-0 font-weight-bold text-gray-800" id="displayBaseCalculo">@baseCalculoTotal.ToString("C")</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card border-left-danger shadow h-100 py-2">
+            <div class="card-body text-center">
+                <div id="labelSaldo" class="text-xs font-weight-bold text-danger text-uppercase mb-1">
+                    @(saldoFinalIR >= 0 ? "Imposto a Pagar" : "Restituição Estimada")
+                </div>
+                <div class="h5 mb-0 font-weight-bold text-gray-800" id="displaySaldoFinal">@Math.Abs(saldoFinalIR).ToString("C")</div>
+                <small class="text-muted">Estimado: <span id="displayImpostoEstimado">@impostoEstimado.ToString("C")</span></small>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Painel de Simulação CLT -->
+<div class="card shadow mb-4">
+    <div class="card-header py-3 bg-light">
+        <h6 class="m-0 font-weight-bold text-primary"><i class="fas fa-user-tie mr-2"></i>Simulador de Renda CLT Acumulada</h6>
+    </div>
+    <div class="card-body">
+        <div class="row align-items-end">
+            <div class="col-md-4">
+                <label class="small font-weight-bold text-dark">Salário Bruto Anual (CLT):</label>
+                <div class="input-group">
+                    <div class="input-group-prepend"><span class="input-group-text">R$</span></div>
+                    <input type="number" id="inputCLT" class="form-control" placeholder="0,00" step="0.01">
+                </div>
+            </div>
+            <div class="col-md-4">
+                <label class="small font-weight-bold text-dark">IR Retido na Fonte (Anual):</label>
+                <div class="input-group">
+                    <div class="input-group-prepend"><span class="input-group-text">R$</span></div>
+                    <input type="number" id="inputIRRF" class="form-control" placeholder="0,00" step="0.01">
+                </div>
+            </div>
+            <div class="col-md-4">
+                <button type="button" class="btn btn-primary btn-block font-weight-bold" onclick="recalcularTudo()">
+                    <i class="fas fa-sync-alt mr-1"></i> ATUALIZAR CÁLCULOS
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<div class="container-fluid mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="text-primary"><i class="fas fa-wallet mr-2"></i>Fluxo de Caixa</h1>
+        <div class="d-flex align-items-center">
+            <form asp-controller="Lancamento" asp-action="Index" method="get" class="form-inline mr-3">
+                <div class="input-group">
+                    <select name="mes" class="form-control form-control-sm"
+                            asp-items="@(new SelectList(Enumerable.Range(1, 12).Select(i => new { Value = i, Text = System.Globalization.DateTimeFormatInfo.CurrentInfo.GetMonthName(i) }), "Value", "Text", ViewBag.Mes))">
+                    </select>
+                    <input type="number" name="ano" class="form-control form-control-sm" value="@ViewBag.Ano" style="width: 85px;" />
+                    <div class="input-group-append">
+                        <button class="btn btn-sm btn-outline-primary" type="submit"><i class="fas fa-filter"></i></button>
+                    </div>
+                </div>
+            </form>
+            <a asp-controller="Lancamento" asp-action="Create" class="btn btn-primary shadow-sm">
+                <i class="fas fa-plus-circle"></i> Novo Lançamento
+            </a>
+        </div>
+    </div>
+
+    @if (Model != null && Model.Any())
+    {
+        <!-- Tabela de Lançamentos -->
+        <div class="card shadow border-0">
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="bg-light">
+                            <tr>
+                                <th class="pl-4 border-0">Data</th>
+                                <th class="border-0">Descrição</th>
+                                <th class="border-0">Categoria</th>
+                                <th class="border-0">Fluxo</th>
+                                <th class="text-right border-0">Valor</th>
+                                <th class="text-center border-0">Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var item in Model)
+                            {
+                                <tr>
+                                    <td class="align-middle pl-4">@item.Data.ToShortDateString()</td>
+                                    <td class="align-middle font-weight-bold">@item.Descricao</td>
+                                    <td class="align-middle">
+                                        <span class="badge badge-light border text-secondary px-2 py-1">
+                                            <i class="fas fa-tag mr-1 small"></i>@(item.Categoria?.Nome ?? "Geral")
+                                        </span>
+                                    </td>
+                                    <td class="align-middle">
+                                        @if (item.Tipo == LivroCaixa.Models.TipoLancamento.Entrada) {
+                                            <span class="text-success small font-weight-bold"><i class="fas fa-arrow-up mr-1"></i>Entrada</span>
+                                        } else {
+                                            <span class="text-danger small font-weight-bold"><i class="fas fa-arrow-down mr-1"></i>Saída</span>
+                                        }
+                                    </td>
+                                    <td class="text-right align-middle @(item.Tipo == LivroCaixa.Models.TipoLancamento.Entrada ? "text-success" : "text-danger")">
+                                        <strong>@item.Valor.ToString("C")</strong>
+                                    </td>
+                                    <td class="text-center align-middle">
+                                        <div class="d-flex justify-content-center align-items-center" style="gap: 8px;">
+                                            <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-outline-primary btn-sm action-btn" title="Editar">
+                                                <i class="fas fa-pencil-alt"></i>
+                                            </a>
+                                            <button type="button" onclick="confirmarExclusao(@item.Id)" class="btn btn-outline-danger btn-sm action-btn" title="Excluir">
+                                                <i class="fas fa-trash-alt"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+@section Scripts {
+    <script>
+        function confirmarExclusao(id) {
+            if (confirm("Deseja realmente excluir este lançamento?")) {
+                $.ajax({
+                    url: '@Url.Action("DeleteConfirmed", "Lancamento")/' + id,
+                    type: 'POST',
+                    success: function () { location.reload(); },
+                    error: function () { alert("Erro ao excluir o lançamento."); }
+                });
+            }
+        }
+
+        function recalcularTudo() {
+            // Pegando valor do MEI do C# (Cuidado: replace serve para tratar o formato numérico do PT-BR)
+            const lucroMeiTributavel = parseFloat("@lucroTributavel.ToString().Replace(",", ".")") || 0;
+            
+            const rendaCLT = parseFloat(document.getElementById('inputCLT').value) || 0;
+            const irrfPago = parseFloat(document.getElementById('inputIRRF').value) || 0;
+
+            const baseTotal = lucroMeiTributavel + rendaCLT;
+            
+            let impostoDevido = 0;
+            if (baseTotal > 30639.90) {
+                impostoDevido = (baseTotal * 0.275) - 10432.32;
+            }
+
+            const saldoFinal = impostoDevido - irrfPago;
+
+            // Formatação Real (BRL)
+            const formatar = (v) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+
+            document.getElementById('displayBaseCalculo').innerText = formatar(baseTotal);
+            document.getElementById('displayImpostoEstimado').innerText = formatar(impostoDevido);
+            document.getElementById('displaySaldoFinal').innerText = formatar(Math.abs(saldoFinal));
+            
+            const labelSaldo = document.getElementById('labelSaldo');
+            labelSaldo.innerText = saldoFinal >= 0 ? "Imposto a Pagar" : "Restituição Estimada";
+            labelSaldo.className = saldoFinal >= 0 ? "text-xs font-weight-bold text-danger text-uppercase mb-1" : "text-xs font-weight-bold text-success text-uppercase mb-1";
+        }
+    </script>
+}
